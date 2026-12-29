@@ -95,14 +95,7 @@ private fun RandiWorkspace() {
                         Screen.Workspace -> WorkspacePanel()
                         Screen.OPPLAN -> OperationPlanPanel()
                         Screen.Specialists -> SpecialistsPanel()
-                        Screen.Terminal -> {
-                            Heading("Terminal", "Audited command console")
-                            CardBlock("SESSION OUTPUT") {
-                                Text("randi@android:~$ status", color = accent, fontSize = 12.sp)
-                                Text("Workspace initialized.", color = ink, fontSize = 12.sp)
-                                Text("No commands executed. A secured execution service is not connected.", color = muted, fontSize = 11.sp)
-                            }
-                        }
+                        Screen.Terminal -> TerminalPanel()
                         Screen.Findings -> FindingsPanel()
                         Screen.Engagements -> EngagementsPanel()
                         Screen.Executive -> ReportsPanel(false)
@@ -371,5 +364,25 @@ private fun savedEndpoint(context: android.content.Context): String =
     }
     CardBlock("OPERATION STATUS") {
         Text("Planning and records are connected through the backend. Remote terminal execution and Decepticon runtime orchestration remain disabled until the isolated engine is deployed and integrated.", color = accent, fontSize = 11.sp)
+    }
+}
+
+
+@Composable private fun TerminalPanel() {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var status by remember { mutableStateOf("No engine status loaded.") }
+    Heading("Terminal", "Isolated Decepticon runtime connection")
+    CardBlock("ENGINE STATUS") {
+        Button(onClick = {
+            ApiClient.get(endpoint, "/v1/engine/status", token) { status = it }
+        }, enabled = endpoint.startsWith("https://") && token.isNotBlank()) {
+            Text("Check engine connection")
+        }
+        Text(status, color = muted, fontSize = 11.sp)
+    }
+    CardBlock("SECURE EXECUTION") {
+        Text("Remote command execution remains disabled until a Docker-isolated Decepticon runtime is deployed, authenticated and verified. No command is sent from this screen.", color = accent, fontSize = 11.sp)
     }
 }
