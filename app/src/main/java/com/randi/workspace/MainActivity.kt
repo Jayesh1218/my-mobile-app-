@@ -92,7 +92,7 @@ private fun RandiWorkspace() {
                         Screen.Workspace -> {
                             Heading("Workspace", "Engagement overview • live activity")
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Metric("ENGAGEMENTS", "00"); Metric("FINDINGS", "00"); Metric("AGENTS", "16")
+                                Metric("ENGAGEMENTS", "00", Modifier.weight(1f)); Metric("FINDINGS", "00", Modifier.weight(1f)); Metric("AGENTS", "16", Modifier.weight(1f))
                             }
                             CardBlock("ACTIVE OPERATION") {
                                 Text("No active engagement", color = ink, fontWeight = FontWeight.SemiBold)
@@ -159,8 +159,8 @@ private fun RandiWorkspace() {
         Text(sub, color = muted, fontSize = 11.sp)
     }
 }
-@Composable private fun Metric(label: String, value: String) {
-    Column(Modifier.weight(1f).background(panel2, RoundedCornerShape(9.dp)).padding(10.dp)) {
+@Composable private fun Metric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.background(panel2, RoundedCornerShape(9.dp)).padding(10.dp)) {
         Text(value, color = ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text(label, color = muted, fontSize = 9.sp)
     }
