@@ -27,7 +27,8 @@ class ApiTests(unittest.TestCase):
     def test_agent_roster_requires_token(self):
         response = client.get("/v1/agents", headers=AUTH)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.json()), 16)
+        self.assertEqual(len(response.json()), 17)
+        self.assertIn("Reverse Engineering Analyst", [agent["name"] for agent in response.json()])
 
     def test_chat_reports_missing_provider_configuration(self):
         response = client.post("/v1/chat", json={"message": "Explain HTTPS"}, headers=AUTH)
