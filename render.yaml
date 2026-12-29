@@ -18,6 +18,12 @@ services:
         sync: false
       - key: DECEPTICON_API_TOKEN
         sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: https://api.openai.com/v1
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
 databases:
   - name: randi-workspace-db
     plan: basic-256mb
