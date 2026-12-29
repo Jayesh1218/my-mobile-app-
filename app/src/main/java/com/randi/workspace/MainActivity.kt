@@ -55,8 +55,8 @@ private fun RandiWorkspace() {
             topBar = {
                 TopAppBar(
                     title = { Column {
-                        Text("DECEPTICON / WORKSPACE", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text("रंडी • Android security workspace", fontSize = 10.sp, color = muted)
+                        Text("CIPHERX MASTER / WORKSPACE", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("CIPHERX MASTER • Android Security Workspace", fontSize = 10.sp, color = muted)
                     } },
                     navigationIcon = { IconButton(onClick = { drawer = !drawer }) { Icon(Icons.Default.Menu, null) } },
                     actions = { Text("● READY", color = accent, fontSize = 10.sp, modifier = Modifier.padding(end = 14.dp)) },
