@@ -63,5 +63,47 @@ class ApiTests(unittest.TestCase):
         )
         self.assertEqual(allowed.status_code, 200)
 
+    def test_operation_plan_requires_approved_engagement(self):
+        payload = {
+            "name": "Pending lab",
+            "owner": "Test owner",
+            "scope": "192.0.2.10/32",
+            "rules": "Read-only validation only",
+            "expires_at": "2030-01-01T00:00:00+00:00"
+        }
+        created = client.post("/v1/engagements", json=payload, headers=AUTH)
+        self.assertEqual(created.status_code, 200)
+        engagement_id = created.json()["id"]
+        response = client.post(
+            f"/v1/engagements/{engagement_id}/plans",
+            json={"objective": "Review authorized exposure", "steps": "1. Check approved scope only."},
+            headers=AUTH
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_operation_plan_rejects_expired_approval(self):
+        payload = {
+            "name": "Expired lab",
+            "owner": "Test owner",
+            "scope": "192.0.2.11/32",
+            "rules": "Read-only validation only",
+            "expires_at": "2020-01-01T00:00:00+00:00"
+        }
+        created = client.post("/v1/engagements", json=payload, headers=AUTH)
+        self.assertEqual(created.status_code, 200)
+        engagement_id = created.json()["id"]
+        approved = client.post(
+            f"/v1/engagements/{engagement_id}/approve",
+            json={"owner_confirmation": "I AM THE SYSTEM OWNER and authorize this lab"},
+            headers=AUTH
+        )
+        self.assertEqual(approved.status_code, 400)
+        response = client.post(
+            f"/v1/engagements/{engagement_id}/plans",
+            json={"objective": "Review authorized exposure", "steps": "1. Check approved scope only."},
+            headers=AUTH
+        )
+        self.assertEqual(response.status_code, 403)
+
 if __name__ == "__main__":
     unittest.main()
