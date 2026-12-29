@@ -99,7 +99,7 @@ def workspace(authorization: Optional[str] = Header(default=None)):
         findings = conn.execute(text("SELECT COUNT(*) FROM findings")).scalar_one()
         events = conn.execute(text("SELECT COUNT(*) FROM audit_events")).scalar_one()
     return {"engagements": engagements, "approved_engagements": approved,
-            "findings": findings, "audit_events": events, "agent_count": 16,
+            "findings": findings, "audit_events": events, "agent_count": 17,
             "engine_configured": bool(DECEPTICON_API_URL)}
 
 @app.post("/v1/engagements")
@@ -207,7 +207,7 @@ def agent_roster(authorization: Optional[str] = Header(default=None)):
         "API Security Review", "Cloud Configuration Review", "Identity Review",
         "Network Exposure Review", "Vulnerability Research", "Risk Analyst",
         "Evidence Verifier", "Remediation Advisor", "Report Writer",
-        "Compliance Reviewer", "Blue Team Analyst", "Session Coordinator"
+        "Compliance Reviewer", "Blue Team Analyst", "Session Coordinator", "Reverse Engineering Analyst"
     ]
     return [{"id": i + 1, "name": name, "status": "standby", "requires_approval": True}
             for i, name in enumerate(names)]
