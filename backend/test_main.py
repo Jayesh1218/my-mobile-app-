@@ -136,5 +136,24 @@ class ApiTests(unittest.TestCase):
         )
         self.assertEqual(denied.status_code, 403)
 
+
+    def test_approval_rejects_malformed_expiry_without_server_error(self):
+        payload = {
+            "name": "Malformed expiry lab",
+            "owner": "Test owner",
+            "scope": "192.0.2.13/32",
+            "rules": "Read-only validation only",
+            "expires_at": "not-a-date"
+        }
+        created = client.post("/v1/engagements", json=payload, headers=AUTH)
+        self.assertEqual(created.status_code, 200)
+        response = client.post(
+            f"/v1/engagements/{created.json()['id']}/approve",
+            json={"owner_confirmation": "I AM THE SYSTEM OWNER and authorize this lab"},
+            headers=AUTH
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["detail"], "Engagement expiry is invalid")
+
 if __name__ == "__main__":
     unittest.main()
