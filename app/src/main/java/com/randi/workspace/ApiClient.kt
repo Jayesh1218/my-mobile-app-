@@ -1,5 +1,7 @@
 package com.randi.workspace
 
+import android.os.Handler
+import android.os.Looper
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
@@ -24,7 +26,7 @@ object ApiClient {
             } catch (e: Exception) {
                 "Connection error: ${e.message ?: "unknown error"}"
             }
-            callback(result)
+            Handler(Looper.getMainLooper()).post { callback(result) }
         }
     }
 }
