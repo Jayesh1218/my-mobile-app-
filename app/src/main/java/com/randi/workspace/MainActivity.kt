@@ -212,10 +212,10 @@ private fun RandiWorkspace() {
         Button(
             onClick = {
                 status = "Checking backend…"
-                ApiClient.get(endpoint, "/health", "",) { result -> status = result }
+                ApiClient.get(endpoint, "/v1/workspace", token) { result -> status = result }
             },
-            enabled = endpoint.startsWith("https://")
-        ) { Text("Test online connection") }
+            enabled = endpoint.startsWith("https://") && token.isNotBlank()
+        ) { Text("Test secure API connection") }
         Text(status, color = if (status.startsWith("HTTP 200")) accent else muted, fontSize = 11.sp)
     }
     CardBlock("SECURITY") {
