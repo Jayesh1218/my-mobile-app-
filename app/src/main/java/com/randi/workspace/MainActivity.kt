@@ -285,7 +285,14 @@ private fun savedEndpoint(context: android.content.Context): String =
             Text("Save operation plan")
         }
     }
-    CardBlock("PLAN STATUS") { Text(output, color = muted, fontSize = 11.sp) }
+    CardBlock("PLAN STATUS") {
+        Button(onClick = {
+            ApiClient.get(endpoint, "/v1/engagements/$engagementId/plans", token) { output = it }
+        }, enabled = endpoint.startsWith("https://") && token.isNotBlank() && engagementId.isNotBlank()) {
+            Text("Refresh saved plans")
+        }
+        Text(output, color = muted, fontSize = 11.sp)
+    }
 }
 
 @Composable private fun ReportsPanel(technical: Boolean) {
