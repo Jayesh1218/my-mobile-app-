@@ -14,7 +14,7 @@ Status reflects the repository at the time of this commit. "Build verified" mean
 | Operation plans | Draft-only; approved and unexpired engagement required | Backend tests passed |
 | Findings | Evidence-backed records; approved engagement required | Backend tests passed |
 | Audit log | Backend event records + UI refresh | CI only |
-| Specialist roster | Static list of 16 role names | Not autonomous orchestration |
+| Specialist roster | Static list of 17 role names, including Reverse Engineering Analyst | Not autonomous orchestration; reverse-engineering analysis pipeline is not implemented |
 | Reports | Evidence summary data endpoint and UI view | PDF export absent |
 | Engine health check | Optional external /health probe | Not connected/verified |
 | Remote terminal | Disabled | Not implemented |
