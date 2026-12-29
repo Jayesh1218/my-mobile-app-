@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
 private enum class Screen(val title: String) {
     Workspace("Workspace"), OPPLAN("OPPLAN"), Specialists("Specialists"),
     Terminal("Terminal"), Findings("Findings"), Engagements("Engagements"),
-    Executive("Executive Summary"), Technical("Technical Report"), Roster("Roster")
+    Executive("Executive Summary"), Technical("Technical Report"), Roster("Roster"), Settings("Settings")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,6 +146,7 @@ private fun RandiWorkspace() {
                             Heading("Agent Roster", "Specialist availability")
                             listOf("Coordinator", "Recon", "Exploitability Reviewer", "Posture Auditor", "Evidence Verifier", "Report Writer").forEach { Agent(it) }
                         }
+                        Screen.Settings -> SettingsPanel()
                     }
                 }
             }
@@ -187,5 +188,38 @@ private fun RandiWorkspace() {
     CardBlock("REPORT STATUS") {
         Text("NOT GENERATED", color = accent, fontWeight = FontWeight.Bold)
         Text(description, color = muted, fontSize = 12.sp)
+    }
+}
+
+
+@Composable private fun SettingsPanel() {
+    var endpoint by remember { mutableStateOf("") }
+    var token by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Backend not tested") }
+    Heading("Connection Settings", "Connect this Android app to the online Randi API")
+    CardBlock("BACKEND ENDPOINT") {
+        OutlinedTextField(
+            value = endpoint, onValueChange = { endpoint = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text("HTTPS API URL") },
+            placeholder = { Text("https://your-service.onrender.com") },
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = token, onValueChange = { token = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text("Workspace access token") },
+            singleLine = true
+        )
+        Button(
+            onClick = {
+                status = "Checking backend…"
+                ApiClient.get(endpoint, "/health", "",) { result -> status = result }
+            },
+            enabled = endpoint.startsWith("https://")
+        ) { Text("Test online connection") }
+        Text(status, color = if (status.startsWith("HTTP 200")) accent else muted, fontSize = 11.sp)
+    }
+    CardBlock("SECURITY") {
+        Text("Use HTTPS only. Keep your access token private. Do not paste provider API keys into the app; provider credentials belong in the backend secret store.", color = muted, fontSize = 12.sp)
+        Text("Token storage is not yet persisted securely in this build.", color = accent, fontSize = 11.sp)
     }
 }
