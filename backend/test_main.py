@@ -9,7 +9,7 @@ os.environ["DATABASE_URL"] = "sqlite:///" + db_file.name
 os.environ["RANDI_API_TOKEN"] = "test-token"
 
 from fastapi.testclient import TestClient
-from main import app
+from main import app, engine
 
 client = TestClient(app)
 AUTH = {"Authorization": "Bearer test-token"}
@@ -104,6 +104,37 @@ class ApiTests(unittest.TestCase):
             headers=AUTH
         )
         self.assertEqual(response.status_code, 403)
+
+    def test_findings_reject_expired_approval(self):
+        payload = {
+            "name": "Expired findings lab",
+            "owner": "Test owner",
+            "scope": "192.0.2.12/32",
+            "rules": "Read-only validation only",
+            "expires_at": "2030-01-01T00:00:00+00:00"
+        }
+        created = client.post("/v1/engagements", json=payload, headers=AUTH)
+        self.assertEqual(created.status_code, 200)
+        engagement_id = created.json()["id"]
+        approved = client.post(
+            f"/v1/engagements/{engagement_id}/approve",
+            json={"owner_confirmation": "I AM THE SYSTEM OWNER and authorize this lab"},
+            headers=AUTH
+        )
+        self.assertEqual(approved.status_code, 200)
+        with engine.begin() as conn:
+            from sqlalchemy import text
+            conn.execute(
+                text("UPDATE engagements SET expires_at=:expiry WHERE id=:id"),
+                {"expiry": "2020-01-01T00:00:00+00:00", "id": engagement_id}
+            )
+        denied = client.post(
+            f"/v1/engagements/{engagement_id}/findings",
+            json={"title": "Expired authorization test", "severity": "low",
+                  "evidence": "Evidence must not be accepted after expiry"},
+            headers=AUTH
+        )
+        self.assertEqual(denied.status_code, 403)
 
 if __name__ == "__main__":
     unittest.main()
