@@ -232,3 +232,48 @@ def report_summary(authorization: Optional[str] = Header(default=None)):
     return {"generated_at": now(), "findings_total": total, "findings_open": open_count,
             "severity_breakdown": [dict(row) for row in by_severity],
             "note": "Summary contains recorded evidence only; no synthetic findings are generated."}
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=12000)
+
+@app.post("/v1/chat")
+async def master_agent_chat(data: ChatIn, authorization: Optional[str] = Header(default=None)):
+    authorize(authorization)
+    api_key = os.getenv("OPENAI_API_KEY", "")
+    if not api_key:
+        raise HTTPException(503, "AI provider is not configured. Set OPENAI_API_KEY in backend secrets.")
+    base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": (
+                "You are the Randi cybersecurity workspace assistant. Help with defensive security, "
+                "authorized assessment planning, secure configuration, evidence interpretation and remediation. "
+                "Only support systems the operator owns or is explicitly authorized to assess. "
+                "Do not provide instructions for unauthorized access, stealth, persistence, credential theft, "
+                "malware deployment or evasion. Prefer safe, read-only validation and clear approval gates."
+            )},
+            {"role": "user", "content": data.message}
+        ],
+        "temperature": 0.2
+    }
+    try:
+        async with httpx.AsyncClient(timeout=45) as client:
+            response = await client.post(
+                f"{base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json=payload
+            )
+        if response.status_code >= 400:
+            raise HTTPException(502, "AI provider request failed; check backend provider configuration.")
+        result = response.json()
+        reply = result["choices"][0]["message"]["content"]
+        with engine.begin() as conn:
+            audit(conn, "chat.completed", "operator", model)
+        return {"model": model, "reply": reply}
+    except httpx.HTTPError:
+        raise HTTPException(502, "AI provider is unreachable.")
+    except (KeyError, IndexError, TypeError):
+        raise HTTPException(502, "AI provider returned an unsupported response.")
