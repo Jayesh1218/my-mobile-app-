@@ -148,12 +148,20 @@ def add_finding(engagement_id: str, data: FindingIn,
     authorize(authorization)
     ident = str(uuid4())
     with engine.begin() as conn:
-        row = conn.execute(text("SELECT approved FROM engagements WHERE id=:id"),
-                           {"id": engagement_id}).first()
+        row = conn.execute(text("SELECT approved,expires_at FROM engagements WHERE id=:id"),
+                           {"id": engagement_id}).mappings().first()
         if not row:
             raise HTTPException(404, "Engagement not found")
-        if row[0] != 1:
+        if row["approved"] != 1:
             raise HTTPException(403, "Findings require an approved engagement")
+        try:
+            expiry = datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            raise HTTPException(422, "Engagement expiry is invalid")
+        if expiry.tzinfo is None:
+            raise HTTPException(422, "Engagement expiry must include a timezone offset")
+        if expiry <= datetime.now(timezone.utc):
+            raise HTTPException(403, "Engagement authorization has expired")
         conn.execute(text("INSERT INTO findings VALUES (:id,:eng,:title,:severity,'open',:evidence,:created)"),
                      {"id": ident, "eng": engagement_id, "title": data.title,
                       "severity": data.severity, "evidence": data.evidence, "created": now()})
