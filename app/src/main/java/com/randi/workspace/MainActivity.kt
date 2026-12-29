@@ -91,26 +91,7 @@ private fun RandiWorkspace() {
                 }
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp)) {
                     when (screen) {
-                        Screen.Workspace -> {
-                            Heading("Workspace", "Engagement overview • live activity")
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Metric("ENGAGEMENTS", "00", Modifier.weight(1f)); Metric("FINDINGS", "00", Modifier.weight(1f)); Metric("AGENTS", "16", Modifier.weight(1f))
-                            }
-                            CardBlock("ACTIVE OPERATION") {
-                                Text("No active engagement", color = ink, fontWeight = FontWeight.SemiBold)
-                                Text("Create an authorized engagement before running any assessment.", color = muted, fontSize = 12.sp)
-                                Text("STATUS  •  READY", color = accent, fontSize = 11.sp)
-                            }
-                            CardBlock("OPPLAN / SPECIALISTS") {
-                                Text("Scope → Inventory → Recon → Validation → Findings → Report", color = ink, fontSize = 12.sp)
-                                Text("Execution is disabled until a backend and approved scope are configured.", color = muted, fontSize = 11.sp)
-                            }
-                            CardBlock("CHAT") {
-                                Text("Workspace assistant connection is not configured yet.", color = muted, fontSize = 11.sp)
-                                OutlinedTextField(value = message, onValueChange = { message = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Message…") })
-                                Button(onClick = { message = "" }, enabled = message.isNotBlank()) { Text("Clear draft") }
-                            }
-                        }
+                        Screen.Workspace -> WorkspacePanel()
                         Screen.OPPLAN -> OperationPlanPanel()
                         Screen.Specialists -> SpecialistsPanel()
                         Screen.Terminal -> {
@@ -333,5 +314,40 @@ private fun savedEndpoint(context: android.content.Context): String =
         Button(onClick = { ApiClient.get(endpoint, "/v1/audit", token) { output = it } },
             enabled = endpoint.startsWith("https://") && token.isNotBlank()) { Text("Refresh audit log") }
         Text(output, color = muted, fontSize = 11.sp)
+    }
+}
+
+
+@Composable private fun WorkspacePanel() {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var message by remember { mutableStateOf("") }
+    var metrics by remember { mutableStateOf("Connect backend and refresh to load live workspace metrics.") }
+    var reply by remember { mutableStateOf("Master AI is available after the backend and provider key are configured.") }
+    Heading("Workspace", "Engagement overview • live activity")
+    CardBlock("LIVE WORKSPACE") {
+        Button(onClick = { ApiClient.get(endpoint, "/v1/workspace", token) { metrics = it } },
+            enabled = endpoint.startsWith("https://") && token.isNotBlank()) { Text("Refresh workspace") }
+        Text(metrics, color = muted, fontSize = 11.sp)
+    }
+    CardBlock("MASTER AI ASSISTANT") {
+        OutlinedTextField(
+            value = message, onValueChange = { message = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text("Ask the security assistant") },
+            placeholder = { Text("Explain a finding or help plan an authorized review…") },
+            minLines = 3
+        )
+        Button(onClick = {
+            reply = "Sending to Master AI…"
+            val body = JSONObject().put("message", message).toString()
+            ApiClient.post(endpoint, "/v1/chat", token, body) { reply = it }
+        }, enabled = endpoint.startsWith("https://") && token.isNotBlank() && message.isNotBlank()) {
+            Text("Send")
+        }
+        Text(reply, color = muted, fontSize = 11.sp)
+    }
+    CardBlock("OPERATION STATUS") {
+        Text("Planning and records are connected through the backend. Remote terminal execution and Decepticon runtime orchestration remain disabled until the isolated engine is deployed and integrated.", color = accent, fontSize = 11.sp)
     }
 }
