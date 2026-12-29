@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import org.json.JSONObject
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -174,6 +175,7 @@ private fun RandiWorkspace() {
         OutlinedTextField(
             value = token, onValueChange = { token = it },
             modifier = Modifier.fillMaxWidth(), label = { Text("Workspace access token") },
+            visualTransformation = PasswordVisualTransformation(),
             singleLine = true
         )
         Button(
