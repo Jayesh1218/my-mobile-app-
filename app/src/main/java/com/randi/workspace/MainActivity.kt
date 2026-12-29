@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
 private enum class Screen(val title: String) {
     Workspace("Workspace"), OPPLAN("OPPLAN"), Specialists("Specialists"),
     Terminal("Terminal"), Findings("Findings"), Engagements("Engagements"),
-    Executive("Executive Summary"), Technical("Technical Report"), Roster("Roster"), Settings("Settings")
+    Executive("Executive Summary"), Technical("Technical Report"), Roster("Roster"), Audit("Audit Log"), Settings("Settings")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,12 +111,7 @@ private fun RandiWorkspace() {
                                 Button(onClick = { message = "" }, enabled = message.isNotBlank()) { Text("Clear draft") }
                             }
                         }
-                        Screen.OPPLAN -> {
-                            Heading("Operation Plan", "Approval-gated workflow")
-                            listOf("Scope & authorization", "Asset inventory", "Reconnaissance", "Safe validation", "Evidence review", "Report generation").forEachIndexed { i, label ->
-                                CardBlock("STEP 0${i + 1}") { Text(label, color = ink); Text("Not started", color = muted, fontSize = 11.sp) }
-                            }
-                        }
+                        Screen.OPPLAN -> OperationPlanPanel()
                         Screen.Specialists -> SpecialistsPanel()
                         Screen.Terminal -> {
                             Heading("Terminal", "Audited command console")
@@ -128,12 +123,13 @@ private fun RandiWorkspace() {
                         }
                         Screen.Findings -> FindingsPanel()
                         Screen.Engagements -> EngagementsPanel()
-                        Screen.Executive -> Report("Executive Summary", "High-level assessment, risk posture, verified findings and priorities.")
-                        Screen.Technical -> Report("Technical Report", "Evidence, affected assets, validation notes and remediation guidance.")
+                        Screen.Executive -> ReportsPanel(false)
+                        Screen.Technical -> ReportsPanel(true)
                         Screen.Roster -> {
                             Heading("Agent Roster", "Specialist availability")
                             listOf("Coordinator", "Recon", "Exploitability Reviewer", "Posture Auditor", "Evidence Verifier", "Report Writer").forEach { Agent(it) }
                         }
+                        Screen.Audit -> AuditPanel()
                         Screen.Settings -> SettingsPanel()
                     }
                 }
@@ -280,5 +276,62 @@ private fun savedEndpoint(context: android.content.Context): String =
     }
     CardBlock("EVIDENCE POLICY") {
         Text("Findings can only be recorded against an approved engagement. No sample vulnerabilities are displayed as real results.", color = accent, fontSize = 11.sp)
+    }
+}
+
+
+@Composable private fun OperationPlanPanel() {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var engagementId by remember { mutableStateOf("") }
+    var objective by remember { mutableStateOf("") }
+    var steps by remember { mutableStateOf("1. Confirm approved scope and expiry.\n2. Review exposed assets using safe, read-only methods.\n3. Validate observations without exploitation.\n4. Record evidence and remediation.") }
+    var output by remember { mutableStateOf("Plans are saved as drafts. They do not execute commands.") }
+    Heading("Operation Plan", "Draft and review the authorized assessment plan")
+    CardBlock("PLAN DETAILS") {
+        OutlinedTextField(engagementId, { engagementId = it }, Modifier.fillMaxWidth(), label = { Text("Engagement ID") }, singleLine = true)
+        OutlinedTextField(objective, { objective = it }, Modifier.fillMaxWidth(), label = { Text("Objective") })
+        OutlinedTextField(steps, { steps = it }, Modifier.fillMaxWidth(), label = { Text("Plan steps") }, minLines = 4)
+        Button(onClick = {
+            val body = JSONObject().put("objective", objective).put("steps", steps).toString()
+            output = "Saving draft…"
+            ApiClient.post(endpoint, "/v1/engagements/$engagementId/plans", token, body) { output = it }
+        }, enabled = endpoint.startsWith("https://") && token.isNotBlank() &&
+            engagementId.isNotBlank() && objective.length >= 5 && steps.length >= 10) {
+            Text("Save operation plan")
+        }
+    }
+    CardBlock("PLAN STATUS") { Text(output, color = muted, fontSize = 11.sp) }
+}
+
+@Composable private fun ReportsPanel(technical: Boolean) {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var output by remember { mutableStateOf("Connect the backend and refresh to load recorded evidence.") }
+    Heading(if (technical) "Technical Report" else "Executive Summary", "Generated from recorded evidence only")
+    CardBlock("REPORT DATA") {
+        Button(onClick = {
+            ApiClient.get(endpoint, "/v1/reports/summary", token) { output = it }
+        }, enabled = endpoint.startsWith("https://") && token.isNotBlank()) { Text("Refresh report data") }
+        Text(output, color = muted, fontSize = 11.sp)
+    }
+    CardBlock("REPORT CONTENT") {
+        Text(if (technical) "Technical detail: evidence, affected assets, severity, validation record and remediation." else "Executive overview: assessment scope, verified risk totals and priorities.", color = ink, fontSize = 12.sp)
+        Text("PDF export and formatted report generation are not implemented yet.", color = accent, fontSize = 11.sp)
+    }
+}
+
+@Composable private fun AuditPanel() {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var output by remember { mutableStateOf("No audit events loaded.") }
+    Heading("Audit Log", "Operator and system event history")
+    CardBlock("RECENT EVENTS") {
+        Button(onClick = { ApiClient.get(endpoint, "/v1/audit", token) { output = it } },
+            enabled = endpoint.startsWith("https://") && token.isNotBlank()) { Text("Refresh audit log") }
+        Text(output, color = muted, fontSize = 11.sp)
     }
 }
