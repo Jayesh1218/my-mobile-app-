@@ -3,6 +3,17 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths:
+      - '**.kt'
+      - '**.kts'
+      - 'app/src/**'
+      - 'app/build.gradle.kts'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/android-apk.yml'
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
