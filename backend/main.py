@@ -43,6 +43,12 @@ with engine.begin() as conn:
         created_at TEXT NOT NULL
       )
     """))
+    conn.execute(text("""
+      CREATE TABLE IF NOT EXISTS operation_plans (
+        id TEXT PRIMARY KEY, engagement_id TEXT NOT NULL, objective TEXT NOT NULL,
+        steps TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL
+      )
+    """))
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -72,6 +78,10 @@ class FindingIn(BaseModel):
     title: str = Field(min_length=3, max_length=240)
     severity: str = Field(pattern="^(info|low|medium|high|critical)$")
     evidence: str = Field(min_length=5, max_length=12000)
+
+class PlanIn(BaseModel):
+    objective: str = Field(min_length=5, max_length=1000)
+    steps: str = Field(min_length=10, max_length=12000)
 
 @app.get("/health")
 def health():
@@ -173,3 +183,52 @@ async def engine_status(authorization: Optional[str] = Header(default=None)):
             return {"connected": response.is_success, "http_status": response.status_code}
     except httpx.HTTPError:
         return {"connected": False, "reason": "Engine endpoint is unreachable"}
+
+
+@app.get("/v1/agents")
+def agent_roster(authorization: Optional[str] = Header(default=None)):
+    authorize(authorization)
+    names = [
+        "Orchestrator", "Reconnaissance", "Asset Inventory", "Web Security Review",
+        "API Security Review", "Cloud Configuration Review", "Identity Review",
+        "Network Exposure Review", "Vulnerability Research", "Risk Analyst",
+        "Evidence Verifier", "Remediation Advisor", "Report Writer",
+        "Compliance Reviewer", "Blue Team Analyst", "Session Coordinator"
+    ]
+    return [{"id": i + 1, "name": name, "status": "standby", "requires_approval": True}
+            for i, name in enumerate(names)]
+
+@app.post("/v1/engagements/{engagement_id}/plans")
+def create_plan(engagement_id: str, data: PlanIn,
+                authorization: Optional[str] = Header(default=None)):
+    authorize(authorization)
+    ident = str(uuid4())
+    with engine.begin() as conn:
+        row = conn.execute(text("SELECT approved FROM engagements WHERE id=:id"),
+                           {"id": engagement_id}).first()
+        if not row:
+            raise HTTPException(404, "Engagement not found")
+        conn.execute(text("INSERT INTO operation_plans VALUES (:id,:eng,:objective,:steps,'draft',:created)"),
+                     {"id": ident, "eng": engagement_id, "objective": data.objective,
+                      "steps": data.steps, "created": now()})
+        audit(conn, "plan.created", "operator", ident)
+    return {"id": ident, "status": "draft", "execution_enabled": False}
+
+@app.get("/v1/engagements/{engagement_id}/plans")
+def list_plans(engagement_id: str, authorization: Optional[str] = Header(default=None)):
+    authorize(authorization)
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT id,engagement_id,objective,steps,status,created_at FROM operation_plans WHERE engagement_id=:id ORDER BY created_at DESC"),
+                            {"id": engagement_id}).mappings().all()
+    return [dict(row) for row in rows]
+
+@app.get("/v1/reports/summary")
+def report_summary(authorization: Optional[str] = Header(default=None)):
+    authorize(authorization)
+    with engine.connect() as conn:
+        total = conn.execute(text("SELECT COUNT(*) FROM findings")).scalar_one()
+        open_count = conn.execute(text("SELECT COUNT(*) FROM findings WHERE status='open'")).scalar_one()
+        by_severity = conn.execute(text("SELECT severity,COUNT(*) AS count FROM findings GROUP BY severity")).mappings().all()
+    return {"generated_at": now(), "findings_total": total, "findings_open": open_count,
+            "severity_breakdown": [dict(row) for row in by_severity],
+            "note": "Summary contains recorded evidence only; no synthetic findings are generated."}
