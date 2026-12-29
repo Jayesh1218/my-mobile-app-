@@ -11,7 +11,8 @@ The product target is an Android-only client with an online backend, based on th
 - Terminal workspace shell
 - Findings and evidence
 - Executive summary and technical report
-- Online API connection settings
+- Online API connection settings with Android Keystore token encryption
+- Master AI chat API (server-side provider key; no provider key embedded in APK)
 
 ## Backend API implemented in this repository
 
@@ -32,6 +33,7 @@ The product target is an Android-only client with an online backend, based on th
 - Secure token provisioning and Android encrypted token storage
 - Decepticon runtime deployment and authenticated API integration
 - Actual specialist-agent orchestration and streaming
+- AI model provider secret must still be configured in the hosted backend
 - Interactive remote terminal with strict command allow-list and isolated execution
 - Real asset discovery and safe validation adapters
 - Report PDF export, evidence attachments and retention controls
