@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import org.json.JSONObject
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,10 +117,7 @@ private fun RandiWorkspace() {
                                 CardBlock("STEP 0${i + 1}") { Text(label, color = ink); Text("Not started", color = muted, fontSize = 11.sp) }
                             }
                         }
-                        Screen.Specialists -> {
-                            Heading("Specialists", "Agent roster • standby")
-                            listOf("Coordinator", "Recon", "Asset Mapper", "Web Auditor", "Configuration Reviewer", "Evidence Verifier", "Risk Analyst", "Report Writer").forEach { Agent(it) }
-                        }
+                        Screen.Specialists -> SpecialistsPanel()
                         Screen.Terminal -> {
                             Heading("Terminal", "Audited command console")
                             CardBlock("SESSION OUTPUT") {
@@ -128,19 +126,8 @@ private fun RandiWorkspace() {
                                 Text("No commands executed. A secured execution service is not connected.", color = muted, fontSize = 11.sp)
                             }
                         }
-                        Screen.Findings -> {
-                            Heading("Findings", "Verified evidence only")
-                            CardBlock("NO VERIFIED FINDINGS") {
-                                Text("Findings appear after authorized validation and evidence review.", color = muted, fontSize = 12.sp)
-                                Text("No sample vulnerability data is being presented as real.", color = accent, fontSize = 11.sp)
-                            }
-                        }
-                        Screen.Engagements -> {
-                            Heading("Engagements", "Authorized assessment records")
-                            CardBlock("NO ACTIVE ENGAGEMENT") {
-                                Text("An engagement must define owner approval, target scope, permitted methods and expiry.", color = muted, fontSize = 12.sp)
-                            }
-                        }
+                        Screen.Findings -> FindingsPanel()
+                        Screen.Engagements -> EngagementsPanel()
                         Screen.Executive -> Report("Executive Summary", "High-level assessment, risk posture, verified findings and priorities.")
                         Screen.Technical -> Report("Technical Report", "Evidence, affected assets, validation notes and remediation guidance.")
                         Screen.Roster -> {
@@ -225,5 +212,73 @@ private fun RandiWorkspace() {
     }
     CardBlock("SECURITY") {
         Text("The access token is encrypted with Android Keystore. Use HTTPS only. Provider API keys belong in backend secret storage, never in the APK.", color = muted, fontSize = 12.sp)
+    }
+}
+
+
+private fun savedEndpoint(context: android.content.Context): String =
+    context.getSharedPreferences("randi_workspace_settings", android.content.Context.MODE_PRIVATE)
+        .getString("api_url", "") ?: ""
+
+@Composable private fun SpecialistsPanel() {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var output by remember { mutableStateOf("Tap refresh to load the specialist roster from your backend.") }
+    Heading("Specialists", "16 specialist roles • server roster")
+    CardBlock("AGENT ROSTER") {
+        Button(onClick = {
+            ApiClient.get(endpoint, "/v1/agents", token) { output = it }
+        }, enabled = endpoint.startsWith("https://") && token.isNotBlank()) { Text("Refresh roster") }
+        Text(output, color = muted, fontSize = 11.sp)
+    }
+}
+
+@Composable private fun EngagementsPanel() {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var name by remember { mutableStateOf("") }
+    var owner by remember { mutableStateOf("") }
+    var scope by remember { mutableStateOf("") }
+    var rules by remember { mutableStateOf("Read-only discovery and safe validation only") }
+    var expiry by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("No engagement loaded.") }
+    Heading("Engagements", "Create and review authorized assessment records")
+    CardBlock("NEW ENGAGEMENT") {
+        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Engagement name") }, singleLine = true)
+        OutlinedTextField(owner, { owner = it }, Modifier.fillMaxWidth(), label = { Text("System owner") }, singleLine = true)
+        OutlinedTextField(scope, { scope = it }, Modifier.fillMaxWidth(), label = { Text("Exact authorized scope") })
+        OutlinedTextField(rules, { rules = it }, Modifier.fillMaxWidth(), label = { Text("Rules of engagement") })
+        OutlinedTextField(expiry, { expiry = it }, Modifier.fillMaxWidth(), label = { Text("Expiry ISO-8601 (with timezone)") }, placeholder = { Text("2027-01-15T18:00:00+05:30") })
+        Button(onClick = {
+            val body = JSONObject().put("name", name).put("owner", owner)
+                .put("scope", scope).put("rules", rules).put("expires_at", expiry).toString()
+            output = "Creating engagement…"
+            ApiClient.post(endpoint, "/v1/engagements", token, body) { output = it }
+        }, enabled = endpoint.startsWith("https://") && token.isNotBlank() &&
+            name.length >= 2 && owner.length >= 2 && scope.length >= 3 &&
+            rules.length >= 5 && expiry.isNotBlank()) { Text("Create engagement (pending approval)") }
+    }
+    CardBlock("ENGAGEMENT RECORDS") {
+        Button(onClick = { ApiClient.get(endpoint, "/v1/engagements", token) { output = it } },
+            enabled = endpoint.startsWith("https://") && token.isNotBlank()) { Text("Refresh records") }
+        Text(output, color = muted, fontSize = 11.sp)
+    }
+}
+
+@Composable private fun FindingsPanel() {
+    val context = LocalContext.current
+    val endpoint = remember { savedEndpoint(context) }
+    val token = remember { CredentialVault.load(context) }
+    var output by remember { mutableStateOf("No evidence records loaded.") }
+    Heading("Findings", "Evidence-backed security findings")
+    CardBlock("FINDINGS") {
+        Button(onClick = { ApiClient.get(endpoint, "/v1/findings", token) { output = it } },
+            enabled = endpoint.startsWith("https://") && token.isNotBlank()) { Text("Refresh findings") }
+        Text(output, color = muted, fontSize = 11.sp)
+    }
+    CardBlock("EVIDENCE POLICY") {
+        Text("Findings can only be recorded against an approved engagement. No sample vulnerabilities are displayed as real results.", color = accent, fontSize = 11.sp)
     }
 }
