@@ -131,7 +131,10 @@ def approve_engagement(engagement_id: str, data: ApprovalIn,
                            {"id": engagement_id}).mappings().first()
         if not row:
             raise HTTPException(404, "Engagement not found")
-        if datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00")) <= datetime.now(timezone.utc):
+        expiry = datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00"))
+        if expiry.tzinfo is None:
+            raise HTTPException(422, "Engagement expiry must include a timezone offset")
+        if expiry <= datetime.now(timezone.utc):
             raise HTTPException(400, "Engagement authorization has expired")
         if "I AM THE SYSTEM OWNER" not in data.owner_confirmation:
             raise HTTPException(400, "Type I AM THE SYSTEM OWNER to confirm written authorization")
