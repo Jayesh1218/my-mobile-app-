@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -193,8 +194,10 @@ private fun RandiWorkspace() {
 
 
 @Composable private fun SettingsPanel() {
-    var endpoint by remember { mutableStateOf("") }
-    var token by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("randi_workspace_settings", android.content.Context.MODE_PRIVATE) }
+    var endpoint by remember { mutableStateOf(prefs.getString("api_url", "") ?: "") }
+    var token by remember { mutableStateOf(CredentialVault.load(context)) }
     var status by remember { mutableStateOf("Backend not tested") }
     Heading("Connection Settings", "Connect this Android app to the online Randi API")
     CardBlock("BACKEND ENDPOINT") {
@@ -211,15 +214,16 @@ private fun RandiWorkspace() {
         )
         Button(
             onClick = {
+                prefs.edit().putString("api_url", endpoint.trim().trimEnd('/')).apply()
+                CredentialVault.save(context, token)
                 status = "Checking backend…"
                 ApiClient.get(endpoint, "/v1/workspace", token) { result -> status = result }
             },
             enabled = endpoint.startsWith("https://") && token.isNotBlank()
-        ) { Text("Test secure API connection") }
+        ) { Text("Save securely & test connection") }
         Text(status, color = if (status.startsWith("HTTP 200")) accent else muted, fontSize = 11.sp)
     }
     CardBlock("SECURITY") {
-        Text("Use HTTPS only. Keep your access token private. Do not paste provider API keys into the app; provider credentials belong in the backend secret store.", color = muted, fontSize = 12.sp)
-        Text("Token storage is not yet persisted securely in this build.", color = accent, fontSize = 11.sp)
+        Text("The access token is encrypted with Android Keystore. Use HTTPS only. Provider API keys belong in backend secret storage, never in the APK.", color = muted, fontSize = 12.sp)
     }
 }
