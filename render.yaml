@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: randi-workspace-api
+    runtime: python
+    plan: starter
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: randi-workspace-db
+          property: connectionString
+      - key: RANDI_API_TOKEN
+        generateValue: true
+      - key: DECEPTICON_API_URL
+        sync: false
+      - key: DECEPTICON_API_TOKEN
+        sync: false
+databases:
+  - name: randi-workspace-db
+    plan: basic-256mb
