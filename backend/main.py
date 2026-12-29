@@ -131,7 +131,10 @@ def approve_engagement(engagement_id: str, data: ApprovalIn,
                            {"id": engagement_id}).mappings().first()
         if not row:
             raise HTTPException(404, "Engagement not found")
-        expiry = datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00"))
+        try:
+            expiry = datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            raise HTTPException(422, "Engagement expiry is invalid")
         if expiry.tzinfo is None:
             raise HTTPException(422, "Engagement expiry must include a timezone offset")
         if expiry <= datetime.now(timezone.utc):
