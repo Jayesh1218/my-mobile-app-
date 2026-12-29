@@ -215,6 +215,7 @@ private fun savedEndpoint(context: android.content.Context): String =
     var scope by remember { mutableStateOf("") }
     var rules by remember { mutableStateOf("Read-only discovery and safe validation only") }
     var expiry by remember { mutableStateOf("") }
+    var engagementId by remember { mutableStateOf("") }
     var approvalText by remember { mutableStateOf("") }
     var output by remember { mutableStateOf("No engagement loaded.") }
     Heading("Engagements", "Create and review authorized assessment records")
@@ -228,12 +229,20 @@ private fun savedEndpoint(context: android.content.Context): String =
             val body = JSONObject().put("name", name).put("owner", owner)
                 .put("scope", scope).put("rules", rules).put("expires_at", expiry).toString()
             output = "Creating engagement…"
-            ApiClient.post(endpoint, "/v1/engagements", token, body) { output = it }
+            ApiClient.post(endpoint, "/v1/engagements", token, body) { result ->
+                output = result
+                try {
+                    val jsonText = result.substringAfter("\\n", result)
+                    engagementId = JSONObject(jsonText).optString("id", engagementId)
+                } catch (_: Exception) { }
+            }
         }, enabled = endpoint.startsWith("https://") && token.isNotBlank() &&
             name.length >= 2 && owner.length >= 2 && scope.length >= 3 &&
             rules.length >= 5 && expiry.isNotBlank()) { Text("Create engagement (pending approval)") }
     }
     CardBlock("OWNER APPROVAL") {
+        OutlinedTextField(engagementId, { engagementId = it }, Modifier.fillMaxWidth(),
+            label = { Text("Engagement ID (auto-filled after creation)") })
         OutlinedTextField(approvalText, { approvalText = it }, Modifier.fillMaxWidth(),
             label = { Text("Type: I AM THE SYSTEM OWNER") })
         Button(onClick = {
