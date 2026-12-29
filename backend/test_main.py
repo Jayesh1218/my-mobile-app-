@@ -24,6 +24,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(client.get("/v1/workspace").status_code, 401)
         self.assertEqual(client.get("/v1/workspace", headers=AUTH).status_code, 200)
 
+    def test_agent_roster_requires_token(self):
+        response = client.get("/v1/agents", headers=AUTH)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()), 16)
+
+    def test_chat_reports_missing_provider_configuration(self):
+        response = client.post("/v1/chat", json={"message": "Explain HTTPS"}, headers=AUTH)
+        self.assertEqual(response.status_code, 503)
+
     def test_engagement_requires_owner_approval(self):
         payload = {
             "name": "Authorized lab",
