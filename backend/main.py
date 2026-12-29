@@ -100,7 +100,7 @@ def workspace(authorization: Optional[str] = Header(default=None)):
         events = conn.execute(text("SELECT COUNT(*) FROM audit_events")).scalar_one()
     return {"engagements": engagements, "approved_engagements": approved,
             "findings": findings, "audit_events": events, "agent_count": 16,
-            "engine_connected": bool(DECEPTICON_API_URL)}
+            "engine_configured": bool(DECEPTICON_API_URL)}
 
 @app.post("/v1/engagements")
 def create_engagement(data: EngagementIn, authorization: Optional[str] = Header(default=None)):
