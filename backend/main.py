@@ -88,7 +88,7 @@ def health():
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
     return {"status": "ok", "service": "randi-api", "time": now(),
-            "engine_connected": bool(DECEPTICON_API_URL)}
+            "engine_configured": bool(DECEPTICON_API_URL)}
 
 @app.get("/v1/workspace")
 def workspace(authorization: Optional[str] = Header(default=None)):
