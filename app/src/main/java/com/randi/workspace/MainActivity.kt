@@ -197,7 +197,7 @@ private fun savedEndpoint(context: android.content.Context): String =
     val endpoint = remember { savedEndpoint(context) }
     val token = remember { CredentialVault.load(context) }
     var output by remember { mutableStateOf("Tap refresh to load the specialist roster from your backend.") }
-    Heading("Specialists", "16 specialist roles • server roster")
+    Heading("Specialists", "17 configured roles • static roster, not autonomous agents")
     CardBlock("AGENT ROSTER") {
         Button(onClick = {
             ApiClient.get(endpoint, "/v1/agents", token) { output = it }
@@ -232,7 +232,7 @@ private fun savedEndpoint(context: android.content.Context): String =
             ApiClient.post(endpoint, "/v1/engagements", token, body) { result ->
                 output = result
                 try {
-                    val jsonText = result.substringAfter("\\n", result)
+                    val jsonText = result.substringAfter("\n", result)
                     engagementId = JSONObject(jsonText).optString("id", engagementId)
                 } catch (_: Exception) { }
             }
