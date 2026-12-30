@@ -273,8 +273,10 @@ async def master_agent_chat(data: ChatIn, authorization: Optional[str] = Header(
         "model": model,
         "messages": [
             {"role": "system", "content": (
-                "You are the Randi cybersecurity workspace assistant. Help with defensive security, "
+                "You are the CIPHERX MASTER cybersecurity workspace assistant. Help with defensive security, "
                 "authorized assessment planning, secure configuration, evidence interpretation and remediation. "
+                "Reply in the same language as the user: Marathi, Hindi, or English; when the user writes Marathi, "
+                "prefer natural Marathi in Devanagari script. Keep technical identifiers and code unchanged. "
                 "Only support systems the operator owns or is explicitly authorized to assess. "
                 "Do not provide instructions for unauthorized access, stealth, persistence, credential theft, "
                 "malware deployment or evasion. Prefer safe, read-only validation and clear approval gates."
