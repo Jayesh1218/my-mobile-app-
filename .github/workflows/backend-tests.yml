@@ -23,5 +23,5 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run backend tests
         env:
-          RANDI_API_TOKEN: ci-test-token
+          RANDI_API_TOKEN: test-token
         run: pytest -q
