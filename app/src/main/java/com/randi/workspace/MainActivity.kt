@@ -59,7 +59,7 @@ private fun RandiWorkspace() {
                         Text("CIPHERX MASTER • Android Security Workspace", fontSize = 10.sp, color = muted)
                     } },
                     navigationIcon = { IconButton(onClick = { drawer = !drawer }) { Icon(Icons.Default.Menu, null) } },
-                    actions = { Text("● READY", color = accent, fontSize = 10.sp, modifier = Modifier.padding(end = 14.dp)) },
+                    actions = { Text("● RENDER CONFIGURED", color = accent, fontSize = 10.sp, modifier = Modifier.padding(end = 14.dp)) },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = bg)
                 )
             },
@@ -154,15 +154,15 @@ private fun RandiWorkspace() {
 @Composable private fun SettingsPanel() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("randi_workspace_settings", android.content.Context.MODE_PRIVATE) }
-    var endpoint by remember { mutableStateOf(prefs.getString("api_url", "") ?: "") }
+    var endpoint by remember { mutableStateOf(prefs.getString("api_url", "https://randi-workspace-api.onrender.com") ?: "https://randi-workspace-api.onrender.com") }
     var token by remember { mutableStateOf(CredentialVault.load(context)) }
     var status by remember { mutableStateOf("Backend not tested") }
-    Heading("Connection Settings", "Connect this Android app to the online Randi API")
+    Heading("Connection Settings", "Render API endpoint is prefilled; add the private workspace token to enable protected features")
     CardBlock("BACKEND ENDPOINT") {
         OutlinedTextField(
             value = endpoint, onValueChange = { endpoint = it },
             modifier = Modifier.fillMaxWidth(), label = { Text("HTTPS API URL") },
-            placeholder = { Text("https://your-service.onrender.com") },
+            placeholder = { Text("https://randi-workspace-api.onrender.com") },
             singleLine = true
         )
         OutlinedTextField(
@@ -190,7 +190,7 @@ private fun RandiWorkspace() {
 
 private fun savedEndpoint(context: android.content.Context): String =
     context.getSharedPreferences("randi_workspace_settings", android.content.Context.MODE_PRIVATE)
-        .getString("api_url", "") ?: ""
+        .getString("api_url", "https://randi-workspace-api.onrender.com") ?: "https://randi-workspace-api.onrender.com"
 
 @Composable private fun SpecialistsPanel() {
     val context = LocalContext.current
